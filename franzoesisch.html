@@ -275,7 +275,7 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 <script>
 (function () {
   // Wortlisten: key, title, sub, words = [[Deutsch, Französisch, (weitere Antworten | "!")], ...]
-  var ALL_LISTS = [{"key":"f5","current":true,"title":"5 Français – Coucou, c'est moi: Sport","sub":"Lernwörter bis 26. November: Sportarten, Ich spiele / renne / schwimme","words":[["der Sport","le sport"],["das Tennis","le tennis"],["das Tischtennis","le tennis de table"],["der Tanz","la danse"],["der Fussball","le foot"],["das Fahrrad, das Velo","le vélo"],["der Rollschuh","le roller"],["das Skateboard","le skate"],["Ich spiele.","Je joue."],["Ich renne.","Je cours."],["Ich schwimme.","Je nage."]]}];
+  var ALL_LISTS = [{"key":"f6","current":true,"title":"6 Français – Chez moi: Familie","sub":"Lernwörter bis 17. Dezember (mündlich, Voilà ma famille)","words":[["die Familie","la famille"],["die Eltern","les parents"],["die Mutter","la mère"],["der Vater","le père"],["die Schwester","la sœur",["la soeur"]],["der Bruder","le frère"],["die Grossmutter","la grand-mère"],["der Grossvater","le grand-père"],["die Tante","la tante"],["der Onkel","l'oncle"],["der Cousin","le cousin"],["die Cousine","la cousine"]]},{"key":"f5","title":"5 Français – Coucou, c'est moi: Sport","sub":"Lernwörter bis 26. November: Sportarten, Ich spiele / renne / schwimme","words":[["der Sport","le sport"],["das Tennis","le tennis"],["das Tischtennis","le tennis de table"],["der Tanz","la danse"],["der Fussball","le foot"],["das Fahrrad, das Velo","le vélo"],["der Rollschuh","le roller"],["das Skateboard","le skate"],["Ich spiele.","Je joue."],["Ich renne.","Je cours."],["Ich schwimme.","Je nage."]]}];
   var LISTS = ALL_LISTS.filter(function (l) { return !l.hidden; });   // versteckte Listen sind noch nicht durchgesehen
   // Reihenfolge: neuestes Buch und höchste Unité zuoberst, Dis donc! 5 Unité 1 zuunterst; Partie 1 vor Partie 2
   LISTS.sort(function (a, b) {
@@ -451,12 +451,27 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
     (extra || []).forEach(expand);
     return out;
   }
+  /* Platzhalter "…" in der Lösung (z.B. "I'm … years old."): an seiner Stelle zählt auch jede Zahl,
+     als Ziffern ("8") oder ausgeschrieben in der Trainersprache ("eight", "twenty-one"). */
+  var NUM_WORDS = {
+    en: { u: "one|two|three|four|five|six|seven|eight|nine", t: "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety",
+          s: "zero|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|a hundred|one hundred|hundred" },
+    fr: { u: "un|une|deux|trois|quatre|cinq|six|sept|huit|neuf", t: "vingt|trente|quarante|cinquante|soixante",
+          s: "zero|dix|onze|douze|treize|quatorze|quinze|seize|dix sept|dix huit|dix neuf|soixante dix|quatre vingt|quatre vingts|quatre vingt dix|cent" }
+  };
+  var NUM_RE = (function () {
+    var w = NUM_WORDS[($("in-fr").getAttribute("lang") || "en").slice(0, 2)] || NUM_WORDS.en;
+    var any = "(?:\\d+|(?:" + w.t + ")(?:[ -](?:et )?(?:" + w.u + "))?|" + w.s + "|" + w.u + ")";
+    return new RegExp("(^| )" + any + "(?= |$)", "g");
+  })();
+  function noNum(s) { return s.replace(/-/g, " ").replace(NUM_RE, "$1").replace(/\s+/g, " ").trim(); }
+  function hasGap(v) { return /…|\.\.\./.test(v); }
   function grade(input, item) {   // 2 = richtig, 1 = fast richtig (Akzente/Bindestrich), 0 = falsch
     var a = base(input), al = loose(input);
     if (!a) return 0;
     var vs = item.acc;
-    for (var i = 0; i < vs.length; i++) if (a === base(vs[i])) return 2;
-    for (var j = 0; j < vs.length; j++) if (al === loose(vs[j])) return 1;
+    for (var i = 0; i < vs.length; i++) if (a === base(vs[i]) || (hasGap(vs[i]) && noNum(a) === noNum(base(vs[i])))) return 2;
+    for (var j = 0; j < vs.length; j++) if (al === loose(vs[j]) || (hasGap(vs[j]) && noNum(al) === noNum(loose(vs[j])))) return 1;
     return 0;
   }
 
